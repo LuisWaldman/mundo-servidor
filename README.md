@@ -1,6 +1,12 @@
 # Mundo-Sim Servidor
 
+[![GitHub Repository](https://img.shields.io/badge/GitHub-LuisWaldman%2Fmundo--servidor-blue?logo=github)](https://github.com/LuisWaldman/mundo-servidor)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3.3-blue?logo=typescript)](https://www.typescriptlang.org/)
+[![Tests](https://img.shields.io/badge/Tests-68%20passing-success)](https://github.com/LuisWaldman/mundo-servidor)
+
 Servidor TypeScript con WebSocket para simulación de mundo multiplayer. Permite gestionar jugadores, personas con características y decisiones complejas.
+
+**Repositorio**: https://github.com/LuisWaldman/mundo-servidor
 
 ## 🚀 Características
 
