@@ -1,0 +1,30 @@
+{
+  "nombre": "Mundo Fantasía",
+  "version": 1,
+  "descripcion": "Un mundo de fantasía medieval con magia y criaturas",
+  "configuracion": {
+    "fechaInicio": "2026-01-01",
+    "fechaFin": "2026-12-31",
+    "turnosPorDia": 4,
+    "maxJugadores": 10
+  },
+  "eventos": [
+    {
+      "id": "evento1",
+      "tipo": "batalla",
+      "descripcion": "Una horda de orcos ataca la ciudad",
+      "fecha": "2026-03-15"
+    },
+    {
+      "id": "evento2",
+      "tipo": "comercio",
+      "descripcion": "Feria de comercio en la plaza principal",
+      "fecha": "2026-06-20"
+    }
+  ],
+  "recursos": {
+    "oro": 1000,
+    "comida": 500,
+    "madera": 300
+  }
+}

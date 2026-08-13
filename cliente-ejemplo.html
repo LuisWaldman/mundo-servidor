@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mundo-Sim Cliente WebSocket</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    h1 {
+      color: #333;
+      border-bottom: 3px solid #4CAF50;
+      padding-bottom: 10px;
+    }
+    h2 {
+      color: #555;
+      margin-top: 0;
+    }
+    .status {
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      font-weight: bold;
+    }
+    .status.connected {
+      background: #4CAF50;
+      color: white;
+    }
+    .status.disconnected {
+      background: #f44336;
+      color: white;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 8px;
+      margin: 5px 0;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    textarea {
+      font-family: monospace;
+      min-height: 100px;
+    }
+    .log {
+      background: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    .log-entry {
+      margin: 5px 0;
+      padding: 5px;
+      border-left: 3px solid #4CAF50;
+      background: white;
+    }
+    .log-entry.sent {
+      border-left-color: #2196F3;
+    }
+    .log-entry.error {
+      border-left-color: #f44336;
+      background: #ffebee;
+    }
+    .info-box {
+      background: #e3f2fd;
+      border-left: 4px solid #2196F3;
+      padding: 10px;
+      margin: 10px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🌍 Mundo-Sim Cliente WebSocket</h1>
+  
+  <div class="container">
+    <h2>Conexión</h2>
+    <div id="status" class="status disconnected">DESCONECTADO</div>
+    <input type="text" id="wsUrl" value="ws://localhost:9001" placeholder="URL del servidor WebSocket">
+    <button id="connectBtn" onclick="conectar()">Conectar</button>
+    <button id="disconnectBtn" onclick="desconectar()" disabled>Desconectar</button>
+  </div>
+
+  <div class="grid">
+    <div class="container">
+      <h2>1️⃣ Nuevo Usuario</h2>
+      <input type="text" id="nombreUsuario" placeholder="Nombre del usuario (opcional)">
+      <button onclick="crearUsuario()">Crear Usuario</button>
+      <div class="info-box" id="infoUsuario">Usuario: -</div>
+    </div>
+
+    <div class="container">
+      <h2>2️⃣ Crear Mundo</h2>
+      <input type="text" id="usuarioIdMundo" placeholder="ID del usuario">
+      <input type="text" id="archivoMundo" placeholder="Archivo mundo (opcional)" value="data/ejemplo-mundo.json">
+      <input type="text" id="archivoCaracteristicas" placeholder="Archivo características (opcional)" value="data/ejemplo-caracteristicas.json">
+      <button onclick="crearMundo()">Crear Mundo</button>
+      <div class="info-box" id="infoMundo">Mundo: -</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>3️⃣ Tomar Decisión</h2>
+    <input type="text" id="usuarioIdDecision" placeholder="ID del usuario">
+    <input type="text" id="personaId" placeholder="ID de la persona" value="persona1">
+    <textarea id="decisionJson" placeholder="JSON de la decisión">{
+  "id": "decision1",
+  "preguntas": [
+    {
+      "id": "fuerza",
+      "texto": "¿Cuánta fuerza agregar?",
+      "tipo": "numero_entero",
+      "obligatoria": true
+    },
+    {
+      "id": "accion",
+      "texto": "¿Qué acción tomar?",
+      "tipo": "valores_definidos",
+      "obligatoria": true,
+      "valoresDefinidos": ["atacar", "defender", "huir"]
+    }
+  ],
+  "respuestas": [
+    {
+      "preguntaId": "fuerza",
+      "valor": 50
+    },
+    {
+      "preguntaId": "accion",
+      "valor": "atacar"
+    }
+  ]
+}</textarea>
+    <button onclick="tomarDecision()">Tomar Decisión</button>
+  </div>
+
+  <div class="container">
+    <h2>📋 Log de Mensajes</h2>
+    <button onclick="limpiarLog()">Limpiar Log</button>
+    <div id="log" class="log"></div>
+  </div>
+
+  <script>
+    let ws = null;
+    let usuarioId = null;
+    let mundoId = null;
+
+    function conectar() {
+      const url = document.getElementById('wsUrl').value;
+      
+      try {
+        ws = new WebSocket(url);
+        
+        ws.onopen = () => {
+          actualizarEstado(true);
+          agregarLog('Conectado al servidor', 'success');
+        };
+        
+        ws.onmessage = (event) => {
+          const mensaje = JSON.parse(event.data);
+          agregarLog('Recibido: ' + JSON.stringify(mensaje, null, 2), 'received');
+          manejarMensaje(mensaje);
+        };
+        
+        ws.onerror = (error) => {
+          agregarLog('Error: ' + error, 'error');
+        };
+        
+        ws.onclose = () => {
+          actualizarEstado(false);
+          agregarLog('Desconectado del servidor', 'error');
+        };
+      } catch (error) {
+        agregarLog('Error al conectar: ' + error, 'error');
+      }
+    }
+
+    function desconectar() {
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+    }
+
+    function enviarMensaje(tipo, datos) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        agregarLog('Error: No hay conexión activa', 'error');
+        return;
+      }
+      
+      const mensaje = { tipo, datos };
+      ws.send(JSON.stringify(mensaje));
+      agregarLog('Enviado: ' + JSON.stringify(mensaje, null, 2), 'sent');
+    }
+
+    function crearUsuario() {
+      const nombre = document.getElementById('nombreUsuario').value;
+      enviarMensaje('nuevo_usuario', { nombre: nombre || undefined });
+    }
+
+    function crearMundo() {
+      const usuarioId = document.getElementById('usuarioIdMundo').value;
+      const archivoMundo = document.getElementById('archivoMundo').value;
+      const archivoCaracteristicas = document.getElementById('archivoCaracteristicas').value;
+      
+      if (!usuarioId) {
+        agregarLog('Error: Debe proporcionar ID del usuario', 'error');
+        return;
+      }
+      
+      enviarMensaje('crear_mundo', {
+        usuarioId,
+        archivoMundo: archivoMundo || undefined,
+        archivoCaracteristicas: archivoCaracteristicas || undefined
+      });
+    }
+
+    function tomarDecision() {
+      const usuarioId = document.getElementById('usuarioIdDecision').value;
+      const personaId = document.getElementById('personaId').value;
+      const decisionJson = document.getElementById('decisionJson').value;
+      
+      if (!usuarioId || !personaId) {
+        agregarLog('Error: Debe proporcionar ID del usuario y persona', 'error');
+        return;
+      }
+      
+      try {
+        const decision = JSON.parse(decisionJson);
+        enviarMensaje('tomar_decision', {
+          usuarioId,
+          personaId,
+          decision
+        });
+      } catch (error) {
+        agregarLog('Error al parsear JSON de decisión: ' + error, 'error');
+      }
+    }
+
+    function manejarMensaje(mensaje) {
+      switch (mensaje.tipo) {
+        case 'usuario_creado':
+          usuarioId = mensaje.datos.usuarioId;
+          document.getElementById('infoUsuario').innerHTML = 
+            `Usuario: <strong>${mensaje.datos.usuarioId}</strong><br>Nombre: ${mensaje.datos.nombre || '-'}`;
+          document.getElementById('usuarioIdMundo').value = usuarioId;
+          document.getElementById('usuarioIdDecision').value = usuarioId;
+          break;
+          
+        case 'mundo_creado':
+          mundoId = mensaje.datos.mundoId;
+          document.getElementById('infoMundo').innerHTML = 
+            `Mundo: <strong>${mensaje.datos.mundoId}</strong><br>Estado: ${mensaje.datos.estado}`;
+          break;
+          
+        case 'cambio_estado':
+          agregarLog(`Estado del mundo cambió: ${mensaje.datos.estadoAnterior} → ${mensaje.datos.estadoNuevo}`, 'success');
+          break;
+          
+        case 'error':
+          agregarLog('Error del servidor: ' + mensaje.datos.mensaje, 'error');
+          break;
+      }
+    }
+
+    function actualizarEstado(conectado) {
+      const statusEl = document.getElementById('status');
+      const connectBtn = document.getElementById('connectBtn');
+      const disconnectBtn = document.getElementById('disconnectBtn');
+      
+      if (conectado) {
+        statusEl.textContent = 'CONECTADO';
+        statusEl.className = 'status connected';
+        connectBtn.disabled = true;
+        disconnectBtn.disabled = false;
+      } else {
+        statusEl.textContent = 'DESCONECTADO';
+        statusEl.className = 'status disconnected';
+        connectBtn.disabled = false;
+        disconnectBtn.disabled = true;
+      }
+    }
+
+    function agregarLog(mensaje, tipo = 'received') {
+      const logEl = document.getElementById('log');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry ' + tipo;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${mensaje}`;
+      logEl.appendChild(entry);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function limpiarLog() {
+      document.getElementById('log').innerHTML = '';
+    }
+  </script>
+</body>
+</html>

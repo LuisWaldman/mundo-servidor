@@ -1,0 +1,32 @@
+{
+  "persona1": {
+    "fuerza": "100",
+    "inteligencia": "85",
+    "destreza": "70",
+    "carisma": "60",
+    "vida": "150",
+    "mana": "80",
+    "velocidad": "50.5",
+    "resistencia": "75.2"
+  },
+  "persona2": {
+    "fuerza": "80",
+    "inteligencia": "120",
+    "destreza": "90",
+    "carisma": "95",
+    "vida": "120",
+    "mana": "200",
+    "velocidad": "60.0",
+    "resistencia": "65.8"
+  },
+  "persona3": {
+    "fuerza": "150",
+    "inteligencia": "50",
+    "destreza": "40",
+    "carisma": "30",
+    "vida": "200",
+    "mana": "20",
+    "velocidad": "30.5",
+    "resistencia": "100.0"
+  }
+}
